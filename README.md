@@ -101,7 +101,7 @@ npm install
 cp .env.example .env.local
 ```
 
-In `.env.local` metti l’URL del progetto e la chiave `anon` (Project Settings › API). Poi:
+In `.env.local` metti l’URL del progetto e la chiave publishable `sb_publishable_…` (Project Settings › API Keys). La vecchia chiave `anon` in `VITE_SUPABASE_ANON_KEY` funziona ancora, ma Supabase la ritira nel 2027. Poi:
 
 ```bash
 npm run dev

@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const chiave = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// La chiave publishable (sb_publishable_…) sostituisce la vecchia "anon", che Supabase ritira nel 2027.
+// VITE_SUPABASE_ANON_KEY resta accettata per compatibilità.
+const chiave = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
 
 export const configurato = !!url && !!chiave;
 

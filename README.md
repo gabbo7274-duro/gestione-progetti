@@ -107,9 +107,9 @@ In `.env.local` metti l’URL del progetto e la chiave publishable `sb_publishab
 npm run dev
 ```
 
-Per la pubblicazione, `npm run build` crea la cartella `web/dist`, da caricare su Vercel, Netlify o simili. I file `vercel.json` e `public/_redirects` fanno funzionare i link diretti alle pagine.
+Per la pubblicazione, `npm run build` crea la cartella `web/dist`, da caricare su Vercel, Netlify o simili. Su Vercel il file `vercel.json` fa funzionare i link diretti alle pagine. Su Netlify serve un file `public/_redirects` con `/*  /index.html  200`. Non va aggiunto se pubblichi su Cloudflare: lo rifiuta e il deploy fallisce.
 
-**Su Cloudflare** (configurazione in `web/wrangler.jsonc`): la prima volta `npx wrangler login`, poi `npm run deploy`, che crea la build e la pubblica. Le variabili `VITE_…` finiscono nella build, quindi `.env.local` va compilato prima. Dopo la prima pubblicazione metti l'indirizzo del portale nella Site URL e nelle Redirect URLs di Supabase e nel segreto `URL_PORTALE`.
+**Su Cloudflare** (configurazione in `web/wrangler.jsonc`): il Worker `gestione-progetti` è collegato a questo repository GitHub e si ripubblica a ogni push su `main` (Workers Builds: cartella `web`, build `npm run build`, deploy `npx wrangler deploy`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` come *build variables*). Per pubblicare a mano dal PC: la prima volta `npx wrangler login`, poi `npm run deploy`, che crea la build e la pubblica. Le variabili `VITE_…` finiscono nella build, quindi `.env.local` va compilato prima. Dopo la prima pubblicazione metti l'indirizzo del portale nella Site URL e nelle Redirect URLs di Supabase e nel segreto `URL_PORTALE`.
 
 `VITE_EMAIL_CONTATTO`, facoltativa, è l’indirizzo mostrato a chi ha l’account disattivato.
 

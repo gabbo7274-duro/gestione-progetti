@@ -23,7 +23,8 @@ supabase/tests/run.sh        # test dei flussi su un Postgres qualsiasi (servono
 - Il progetto remoto è su Postgres 17 (`config.toml` dice 15: vale solo per lo stack locale).
 - Su questa macchina non ci sono `psql` né Deno: i test SQL e le Edge Functions non si possono provare in locale senza installarli (o senza `npx supabase start`, che richiede Docker).
 - `web/dist/` è output di build: non modificarlo a mano.
-- Hosting del portale: Cloudflare, come Worker con soli file statici (`not_found_handling: single-page-application`). Il backend resta Supabase. Le `VITE_…` sono incluse al momento della build: se cambiano, va rifatto il deploy. `vercel.json` e `public/_redirects` restano solo per chi pubblica altrove.
+- Repository: `github.com/gabbo7274-duro/gestione-progetti`, ramo `main`. Ogni push su `main` ripubblica il portale (Cloudflare Workers Builds, cartella `web`; le `VITE_…` sono *build variables* su Cloudflare, il `.env` locale non viene caricato).
+- Hosting del portale: Cloudflare, come Worker con soli file statici (`not_found_handling: single-page-application`). Il backend resta Supabase. Le `VITE_…` sono incluse al momento della build: se cambiano, va rifatto il deploy. Non rimettere `public/_redirects` con `/* /index.html 200`: Cloudflare lo rifiuta ("Infinite loop detected", codice 100324) e il deploy fallisce. `vercel.json` resta solo per chi pubblica su Vercel.
 
 ## Architettura: la logica sta nel database
 

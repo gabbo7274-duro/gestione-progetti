@@ -45,6 +45,7 @@ supabase/tests/run.sh        # test dei flussi su un Postgres qualsiasi (servono
 - Le funzioni interne hanno il prefisso `_` (o sono usate solo da altre funzioni) e non vanno abilitate.
 - Ogni nuova tabella: `enable row level security`, una policy di sola lettura e `grant select ... to authenticated` solo se il portale deve leggerla. Nessuna policy di scrittura.
 - Le funzioni `security definer` vanno sempre con `set search_path = public`.
+- **Ogni `UPDATE` e `DELETE` deve avere un `WHERE`**, anche dentro le funzioni e anche sulle tabelle con una sola riga (`prestatore`: `where id`). Su Supabase le richieste del portale hanno attivo `safeupdate`, che le rifiuta con "UPDATE requires a WHERE clause". I test su Postgres normale non lo rilevano, e nel portale l'errore compare come "Non siamo riusciti a raggiungere il server".
 - Il cliente non deve mai vedere bozze (novità e preventivi), scadenze o link non visibili, note interne, dati del prestatore: verifica le policy e le funzioni di lettura quando aggiungi campi.
 - Dopo una modifica allo schema aggiorna, se serve, `supabase/seed.sql` (solo dati locali: non va mai in produzione) e `supabase/tests/test_flussi.sql`.
 

@@ -4,22 +4,22 @@
 // 3. crea il profilo "in attesa di invito" collegato al cliente
 import { createClient } from 'npm:@supabase/supabase-js@2.46.1';
 import { cors } from '../_shared/email.ts';
+import { chiavePubblica, chiaveSegreta } from '../_shared/chiavi.ts';
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const url = Deno.env.get('SUPABASE_URL')!;
-  const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const { cliente_id, nome, cognome, email, redirect } = await req.json().catch(() => ({}));
 
-  // con il token di chi chiama: i controlli li fa il database
-  const comeUtente = createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } });
+  // con il token di chi chiama: i controlli li fa il database (controlla_invito vuole l'amministratore collegato).
+  // verify_jwt è spento (vedi config.toml): senza un token valido qui si ferma tutto.
+  const comeUtente = createClient(url, chiavePubblica(), { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } });
   const { data: ok, error: errControllo } = await comeUtente.rpc('controlla_invito', { p_cliente: cliente_id, p_nome: nome, p_cognome: cognome, p_email: email });
   if (errControllo) return json({ errore: errControllo.code === 'P0001' ? errControllo.message : 'Accesso non valido: entra di nuovo nel portale.' }, 400);
 
-  const admin = createClient(url, servizio, { auth: { persistSession: false } });
+  const admin = createClient(url, chiaveSegreta(), { auth: { persistSession: false } });
   const indirizzo = (ok as { email: string }).email;
   const portale = Deno.env.get('URL_PORTALE');
   const { data: invito, error: errInvito } = await admin.auth.admin.inviteUserByEmail(indirizzo, {

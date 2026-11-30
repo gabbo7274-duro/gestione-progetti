@@ -1,11 +1,12 @@
 # Configurazione per la CLI di Supabase (sviluppo in locale e `supabase config push`).
+# I valori qui sotto valgono in locale; la sezione [remotes.production] in fondo li corregge per il progetto online.
 project_id = "gestione-progetti"
 
 [api]
 schemas = ["public"]
 
 [db]
-major_version = 15
+major_version = 17
 
 [db.seed]
 enabled = true
@@ -16,13 +17,13 @@ file_size_limit = "10MiB"
 
 [auth]
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173/nuova-password", "http://localhost:5173/"]
-# l'accesso è solo su invito
+additional_redirect_urls = ["http://localhost:5173/**"]
+# l'accesso è solo su invito: niente iscrizioni
 enable_signup = false
 minimum_password_length = 10
 
 [auth.email]
-enable_signup = false
+# Non aggiungere "enable_signup = false" qui: in questa sezione spegne l'accesso con email e password per tutti.
 double_confirm_changes = true
 enable_confirmations = false
 otp_expiry = 3600
@@ -40,8 +41,20 @@ subject = "Il tuo link per accedere a Gestione progetti"
 content_path = "./supabase/templates/link-accesso.html"
 
 [functions.invita-referente]
-verify_jwt = true
+# La verifica della piattaforma funziona solo con le chiavi legacy: l'utente lo controlla il database
+# (controlla_invito richiede l'amministratore collegato, con il suo token).
+verify_jwt = false
 
 [functions.invia-email]
-# la chiamano il cron o la chiave di servizio: il controllo è dentro la funzione
+# la chiamano il cron (x-cron-secret) o la chiave secret: il controllo è dentro la funzione
 verify_jwt = false
+
+# ─────────────────────────────────────────────────────────────
+# Progetto online (gabri-gestionale)
+# ─────────────────────────────────────────────────────────────
+[remotes.production]
+project_id = "jgxfqcxkmbdclpyzgrop"
+
+[remotes.production.auth]
+site_url = "https://gestione-progetti.mariotacchino9.workers.dev"
+additional_redirect_urls = ["https://gestione-progetti.mariotacchino9.workers.dev/**", "http://localhost:5173/**"]

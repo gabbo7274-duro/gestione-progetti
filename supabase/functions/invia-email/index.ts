@@ -4,6 +4,7 @@
 // Va pianificata ogni minuto (Supabase › Integrations › Cron, oppure pg_cron + pg_net: vedi README).
 import { createClient } from 'npm:@supabase/supabase-js@2.46.1';
 import { rendiEmail, spedisci, testoSemplice, type Contenuto } from '../_shared/email.ts';
+import { chiaveSegreta, chiaviSegreteValide } from '../_shared/chiavi.ts';
 
 type Riga = { id: string; destinatario_id: string | null; a_email: string; a_nome: string; oggetto: string; contenuto: Contenuto; percorso: string; riepilogo: boolean; creata_il: string; tentativi: number };
 
@@ -16,14 +17,14 @@ function oraRoma(d = new Date()) {
 }
 
 Deno.serve(async (req) => {
-  // Solo chiamate con la chiave di servizio (cron) o con il segreto condiviso
+  // Solo chiamate con il segreto condiviso (cron) o con una chiave secret del progetto (header apikey o Bearer)
   const segreto = Deno.env.get('CRON_SECRET');
-  const auth = req.headers.get('authorization') ?? '';
-  const servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  if (!(auth === `Bearer ${servizio}` || (segreto && req.headers.get('x-cron-secret') === segreto))) {
-    return new Response('Non autorizzato', { status: 401 });
-  }
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, servizio, { auth: { persistSession: false } });
+  const presentate = [req.headers.get('apikey'), (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')].filter(Boolean);
+  const conSegreto = !!segreto && req.headers.get('x-cron-secret') === segreto;
+  const valide = chiaviSegreteValide();
+  const conChiave = presentate.some((k) => valide.includes(k as string));
+  if (!conSegreto && !conChiave) return new Response('Non autorizzato', { status: 401 });
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, chiaveSegreta(), { auth: { persistSession: false } });
   const { data, error } = await db.from('email_outbox').select('*').is('inviata_il', null).lt('tentativi', MAX_TENTATIVI).order('creata_il').limit(200);
   if (error) return new Response(error.message, { status: 500 });
   const righe = (data ?? []) as Riga[];

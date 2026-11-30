@@ -48,9 +48,15 @@ supabase/tests/run.sh        # test dei flussi su un Postgres qualsiasi (servono
 - Il cliente non deve mai vedere bozze (novità e preventivi), scadenze o link non visibili, note interne, dati del prestatore: verifica le policy e le funzioni di lettura quando aggiungi campi.
 - Dopo una modifica allo schema aggiorna, se serve, `supabase/seed.sql` (solo dati locali: non va mai in produzione) e `supabase/tests/test_flussi.sql`.
 
-## Supabase: chiavi API (attenzione)
+## Supabase online: com'è configurato
 
-Le Edge Functions leggono `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` (chiavi *legacy*), e `invita-referente` usa `verify_jwt = true`. Supabase sta ritirando le chiavi legacy (scadenza indicata "inizio 2027"; i progetti nuovi potrebbero già non averle) a favore di `sb_publishable_…` / `sb_secret_…`, che nelle Edge Functions arrivano come JSON in `SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` (chiave `default`). La verifica `verify_jwt` della piattaforma funziona solo con le chiavi legacy. Se le funzioni rispondono 401 o "supabaseKey is required", la causa è questa: leggi le chiavi nuove come alternativa e deploya `invita-referente` con `--no-verify-jwt` (il controllo dell'admin lo fa già `controlla_invito`). Il frontend usa già la chiave publishable (`VITE_SUPABASE_PUBLISHABLE_KEY`, con `VITE_SUPABASE_ANON_KEY` come alternativa), verificata con supabase-js 2.46.1: restano da migrare solo le Edge Functions.
+- Progetto `gabri-gestionale` (ref `jgxfqcxkmbdclpyzgrop`, regione eu-west-1, Postgres 17). Portale: `https://gestione-progetti.mariotacchino9.workers.dev`.
+- **Chiavi API**: Supabase ritira le chiavi legacy `anon` / `service_role` a inizio 2027. Il frontend usa la publishable (`VITE_SUPABASE_PUBLISHABLE_KEY`). Le Edge Functions leggono le chiavi con `supabase/functions/_shared/chiavi.ts`: prima `SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` (JSON, chiave `default`), poi le legacy. Non usare `Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')` direttamente. Entrambe verificate con supabase-js 2.46.1.
+- `verify_jwt = false` per tutte e due le funzioni (`config.toml`): la verifica della piattaforma capisce solo le chiavi legacy. `invita-referente` si protegge con `controlla_invito` (admin collegato), `invia-email` con `x-cron-secret` o una chiave secret.
+- Impostazioni di Auth in `config.toml`, con `[remotes.production]` per Site URL e Redirect URLs del progetto online: `npx supabase config diff`, poi `config push`. **Mai `enable_signup` dentro `[auth.email]`**: lì spegne il login con email per tutti. Le iscrizioni si chiudono con `[auth] enable_signup = false`.
+- Sul piano gratuito i modelli email si caricano solo con un SMTP personalizzato: senza, `config push` fallisce con `entitlement_required` e non applica nemmeno il resto di `[auth]`.
+- Job pg_cron (utente `postgres`): `avvisi-scadenze` (migrazione 06) e `invia-email` (ogni minuto, `net.http_post` con il segreto letto dal Vault `invia_email_cron_secret`, che deve coincidere con il segreto `CRON_SECRET` della funzione). Controllo: `net._http_response`, `cron.job_run_details`, `email_outbox`.
+- Per le query sul progetto online: `npx supabase db query --remote --read-only "…"`. Le scritture chiedono conferma.
 
 ## Frontend
 

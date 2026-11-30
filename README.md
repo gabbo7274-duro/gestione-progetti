@@ -27,20 +27,29 @@ supabase/tests/run.sh
 
 ## Mettere in piedi Supabase
 
-1. Crea un progetto su [supabase.com](https://supabase.com) e installa la [CLI](https://supabase.com/docs/guides/cli).
-2. Collega la cartella e carica il database:
+Il progetto online è `gabri-gestionale` (ref `jgxfqcxkmbdclpyzgrop`). La CLI si usa con `npx supabase …`, sempre dalla cartella `gestione-progetti`. Dalla versione 3 i comandi `db` puntano al database locale: per quello online serve `--remote`.
+
+1. Crea un progetto su [supabase.com](https://supabase.com) (regione UE), poi collega la cartella e carica il database:
 
    ```bash
-   supabase link --project-ref IL_TUO_PROJECT_REF
+   npx supabase login
+   npx supabase link --project-ref IL_TUO_PROJECT_REF
+   npx supabase db push --remote --dry-run
+   npx supabase db push --remote
    ```
+
+   I dati di esempio (`supabase/seed.sql`) servono solo in locale (`supabase start` e `supabase db reset`). Non caricarli in produzione: niente `--include-seed`.
+
+2. **Impostazioni di accesso.** Stanno in `supabase/config.toml`: iscrizioni chiuse (accesso solo su invito), password di almeno 10 caratteri, modelli delle email. La sezione `[remotes.production]` contiene Site URL e Redirect URLs del portale online. Si caricano con:
 
    ```bash
-   supabase db push
+   npx supabase config diff
+   npx supabase config push
    ```
 
-   I dati di esempio (`supabase/seed.sql`) servono solo in locale (`supabase start` e `supabase db reset`). Non caricarli in produzione.
+   Sul piano gratuito Supabase accetta i modelli delle email solo con un SMTP tuo (punto 4). Finché manca, `config push` si ferma con l’errore `entitlement_required`.
 
-3. **Crea il tuo utente amministratore.** In Authentication › Users usa “Add user” con la tua email e una password. Poi, nell’editor SQL:
+3. **Crea il tuo utente amministratore.** In Authentication › Users usa “Add user” con la tua email, una password e “Auto Confirm User”. Poi, nell’editor SQL:
 
    ```sql
    insert into profili (id, ruolo, nome, cognome, email)
@@ -49,43 +58,43 @@ supabase/tests/run.sh
 
    I tuoi dati per preventivi e ricevute li compili dal portale, nella pagina “I tuoi dati”.
 
-4. **Accesso (Authentication › URL Configuration e Providers › Email):**
-   - Site URL: l’indirizzo del portale, per esempio `https://portale.tuodominio.it`
-   - Redirect URLs: `https://portale.tuodominio.it/nuova-password` e `https://portale.tuodominio.it/`
-   - disattiva le nuove iscrizioni: l’accesso è solo su invito;
-   - lunghezza minima della password: 10.
+4. **SMTP (Authentication › SMTP Settings).** Quello di Supabase manda email solo agli indirizzi del team del progetto, con limiti molto bassi: per inviti e notifiche ai clienti serve un SMTP tuo, per esempio Resend con un dominio verificato. Dopo, `npx supabase config push` carica anche i modelli `supabase/templates/invito.html`, `recupero.html` e `link-accesso.html`, che hanno la stessa grafica delle notifiche.
 
-5. **Email di accesso (Authentication › Email Templates):** copia il contenuto di `supabase/templates/invito.html`, `recupero.html` e `link-accesso.html` nei modelli “Invite user”, “Reset password” e “Magic link”. Hanno la stessa grafica delle notifiche. Imposta anche un SMTP tuo (Authentication › SMTP Settings, per esempio quello di Resend): quello di Supabase serve solo per le prove.
-
-6. **Edge Functions:**
+5. **Edge Functions.** Le impostazioni `verify_jwt` sono in `config.toml`: spente per tutte e due, perché la verifica della piattaforma funziona solo con le chiavi legacy, e i controlli li fanno le funzioni stesse.
 
    ```bash
-   supabase functions deploy invita-referente
+   npx supabase functions deploy invia-email invita-referente --use-api
    ```
 
    ```bash
-   supabase functions deploy invia-email --no-verify-jwt
-   ```
-
-   ```bash
-   supabase secrets set RESEND_API_KEY=... EMAIL_MITTENTE="Gestione progetti <notifiche@tuodominio.it>" URL_PORTALE=https://portale.tuodominio.it CRON_SECRET=una-stringa-lunga-a-caso
+   npx supabase secrets set RESEND_API_KEY=... EMAIL_MITTENTE="Gestione progetti <notifiche@tuodominio.it>" URL_PORTALE=https://indirizzo-del-portale
    ```
 
    - `invita-referente`: il pulsante “Invita referente” crea l’utente e manda l’invito.
    - `invia-email`: spedisce la coda delle notifiche. Le email di chi ha scelto il riepilogo partono insieme dalle 18:00.
+   - Le chiavi del progetto le leggono da `SUPABASE_SECRET_KEYS` / `SUPABASE_PUBLISHABLE_KEYS` (nuove) e, in mancanza, da quelle legacy (`supabase/functions/_shared/chiavi.ts`).
+   - `EMAIL_RISPOSTA`, facoltativo, è l’indirizzo a cui arrivano le risposte alle notifiche.
 
-7. **Pianifica l’invio delle email ogni minuto** (Database › Extensions: attiva `pg_cron` e `pg_net`), poi nell’editor SQL:
+6. **Invio delle email ogni minuto.** `invia-email` accetta solo chiamate con l’header `x-cron-secret` uguale al segreto `CRON_SECRET`, oppure con una chiave secret del progetto. Il segreto si genera a caso e si salva in due posti: tra i segreti delle funzioni e nel Vault del database, da dove lo legge il job. Nell’editor SQL:
 
    ```sql
-   select cron.schedule('invia-email', '* * * * *', $$
+   create extension if not exists pg_net;
+
+   select vault.create_secret('LO_STESSO_VALORE_DI_CRON_SECRET', 'invia_email_cron_secret', 'Segreto condiviso con la Edge Function invia-email');
+
+   select cron.schedule('invia-email', '* * * * *', $job$
      select net.http_post(
        url := 'https://IL_TUO_PROJECT_REF.supabase.co/functions/v1/invia-email',
-       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', 'LA_TUA_CRON_SECRET'),
-       body := '{}'::jsonb)
-   $$);
+       headers := jsonb_build_object('Content-Type', 'application/json',
+         'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'invia_email_cron_secret')),
+       body := '{}'::jsonb,
+       timeout_milliseconds := 20000)
+   $job$);
    ```
 
-   Gli avvisi delle scadenze (30 giorni prima) li pianifica già la migrazione, ogni mattina, se `pg_cron` è attivo.
+   Per controllare che funzioni: `select status_code, content from net._http_response order by created desc limit 5;` deve mostrare `200` e `{"inviate":…,"errori":…}`. Le email in coda e gli eventuali errori sono in `email_outbox`.
+
+   Gli avvisi delle scadenze (30 giorni prima) li pianifica già la migrazione, ogni giorno alle 7 UTC (le 8 d’inverno, le 9 d’estate).
 
 ## Il portale web
 

@@ -14,6 +14,7 @@ export const IconaMatita = ({ size = 16, ...p }: P) => <svg {...base(size)} {...
 export const IconaCestino = ({ size = 18, ...p }: P) => <svg {...base(size)} {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>;
 export const IconaFreccia = ({ size = 20, ...p }: P) => <svg {...base(size, 1.8)} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 export const IconaAvanti = ({ size = 18, ...p }: P) => <svg {...base(size)} {...p}><path d="M9 6l6 6-6 6" /></svg>;
+export const IconaIndietro = ({ size = 20, ...p }: P) => <svg {...base(size)} {...p}><path d="M15 6l-6 6 6 6" /></svg>;
 export const IconaGiu = ({ size = 20, ...p }: P) => <svg {...base(size)} {...p}><path d="M6 9l6 6 6-6" /></svg>;
 export const IconaPiu = ({ size = 16, ...p }: P) => <svg {...base(size)} {...p}><path d="M12 5v14M5 12h14" /></svg>;
 export const IconaGraffetta = ({ size = 18, ...p }: P) => <svg {...base(size)} {...p}><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" /></svg>;

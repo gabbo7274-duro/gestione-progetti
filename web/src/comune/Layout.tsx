@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Logo } from '../componenti/Base';
+import { IconaIndietro } from '../componenti/Icone';
 import { useIo, useSessione } from './Sessione';
 
 /** Intestazione dell'area riservata: marchio, navigazione, nome e "Esci". */
@@ -50,16 +51,28 @@ export function Layout() {
   );
 }
 
-/** Percorso "Clienti / Ortofrutta Bellin / App ordini agenti". L'ultimo elemento è la pagina corrente. */
+/** Freccia "indietro" verso la pagina madre (l'ultima voce con un link) e percorso
+ *  "Clienti / Ortofrutta Bellin / App ordini agenti", che su telefono si nasconde.
+ *  L'ultimo elemento è la pagina corrente. La freccia non usa la cronologia del browser:
+ *  aperta da un'email non c'è una pagina precedente, e dopo un invio tornerebbe al modulo. */
 export function Percorso({ voci }: { voci: { label: string; a?: string }[] }) {
+  const madre = [...voci].reverse().find((v) => v.a);
   return (
-    <nav aria-label="Percorso" className="percorso">
-      {voci.map((v, i) => (
-        <Fragment key={i}>
-          {v.a ? <><Link to={v.a}>{v.label}</Link><span aria-hidden="true" className="sep">/</span></> : <span aria-current="page">{v.label}</span>}
-        </Fragment>
-      ))}
-    </nav>
+    <div className="ritorno">
+      {madre?.a && (
+        <Link to={madre.a} className="indietro">
+          <IconaIndietro />
+          <span><span className="sr-only">Torna a </span>{madre.label}</span>
+        </Link>
+      )}
+      <nav aria-label="Percorso" className="percorso">
+        {voci.map((v, i) => (
+          <Fragment key={i}>
+            {v.a ? <><Link to={v.a}>{v.label}</Link><span aria-hidden="true" className="sep">/</span></> : <span aria-current="page">{v.label}</span>}
+          </Fragment>
+        ))}
+      </nav>
+    </div>
   );
 }
 

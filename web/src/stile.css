@@ -52,7 +52,13 @@ img { max-width: 100%; }
 .pagina { max-width: 760px; margin: 0 auto; padding: 44px 24px 96px; display: flex; flex-direction: column; gap: 28px; }
 .pagina.larga { max-width: 900px; }
 
-.percorso { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 14px; margin-bottom: -8px; }
+.ritorno { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: -8px; }
+.indietro { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 44px; margin-left: -6px; padding-right: 8px; border-radius: 6px; font-size: 15px; font-weight: 600; color: var(--inchiostro); text-decoration: none; }
+.indietro svg { flex-shrink: 0; }
+.indietro > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.indietro:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.indietro:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
+.percorso { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 14px; }
 .percorso a { padding: 10px 0; color: var(--inchiostro); text-decoration: underline; text-underline-offset: 3px; }
 .percorso .sep { color: var(--spento); }
 .percorso [aria-current] { color: var(--testo-2); padding: 8px 0; }
@@ -255,6 +261,7 @@ textarea.input { min-height: 96px; line-height: 1.5; resize: vertical; }
 @media (max-width: 640px) {
   .testata-dentro { padding: 0 16px; gap: 0 16px; }
   .utente-nome { display: none; }
+  .percorso { display: none; }
   .pagina { padding: 28px 16px 72px; gap: 24px; }
   .h1 { font-size: 30px; }
   .h1.grande { font-size: 34px; }

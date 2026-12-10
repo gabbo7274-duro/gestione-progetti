@@ -35,7 +35,7 @@ supabase/tests/run.sh        # test dei flussi su un Postgres qualsiasi (servono
 - Email: le azioni chiamano `notifica(tipo, dati)` → righe in `email_outbox` → la Edge Function `invia-email` (pianificata ogni minuto) le spedisce con Resend. Il riepilogo delle 18:00 è gestito dalla funzione. Non mandare email dal browser.
 - Cronologia di ogni richiesta in `eventi` (scritta da `_evento`). Il cliente la legge solo con `cronologia()`, che nasconde i destinatari.
 - Allegati: bucket privato `allegati`. Il file si carica in `<auth.uid()>/…`, poi l'azione lo registra con `_registra_allegati`. Si legge con URL firmati (`web/src/lib/file.ts`).
-- Invito dei referenti: Edge Function `invita-referente` → `controlla_invito` (con il token dell'admin) → `auth.admin.inviteUserByEmail` → `crea_profilo_invitato` (chiave di servizio). Finché `invito_in_attesa` è vero, il portale mostra solo "nuova password".
+- Invito dei referenti: Edge Function `invita-referente` → `controlla_invito` (con il token dell'admin) → `auth.admin.inviteUserByEmail` → `crea_profilo_invitato` (chiave di servizio). Finché `invito_in_attesa` è vero, il portale mostra solo "nuova password". Nuovo invito (`referente_id` nel body): `controlla_reinvito` → di nuovo `inviteUserByEmail`; se Auth risponde "already registered" (email già confermata) parte `resetPasswordForEmail`, che porta alla stessa pagina.
 - Date "di oggi" sempre con `oggi()` (Europe/Rome). pg_cron gira in UTC: `'0 7 * * *'` vuol dire le 8 d'inverno e le 9 d'estate.
 
 ## Regole quando modifichi il database

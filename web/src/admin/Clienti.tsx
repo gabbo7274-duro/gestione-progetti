@@ -208,11 +208,25 @@ function ElencoProgetti({ progetti, archiviati = false }: { progetti: DettaglioC
   );
 }
 
+/** Chiama la Edge Function degli inviti. Restituisce l'email a cui è partito l'invito, oppure il testo dell'errore (null se il server non risponde). */
+async function chiamaInvito(body: Record<string, unknown>): Promise<{ email: string } | { errore: string | null }> {
+  const { data, error } = await supabase.functions.invoke('invita-referente', { body: { ...body, redirect: window.location.origin + '/nuova-password?modo=invito' } });
+  if (!error) return { email: (data as { email: string }).email };
+  try { return { errore: (await (error as { context?: Response }).context?.json())?.errore ?? null }; } catch { return { errore: null }; }
+}
+
 function Referente({ r, onCambiato }: { r: DettaglioCliente['referenti'][number]; onCambiato: () => void }) {
   const az = useAzione(); const toast = useToast();
+  const [invio, setInvio] = useState<{ occupato: boolean; errore: string | null; rete: boolean }>({ occupato: false, errore: null, rete: false });
   async function cambia(attivo: boolean) {
     const x = await az.esegui('imposta_referente_attivo', { p_id: r.id, p_attivo: attivo });
     if (x) { toast(x.messaggio); onCambiato(); }
+  }
+  async function reinvia() {
+    setInvio({ occupato: true, errore: null, rete: false });
+    const x = await chiamaInvito({ referente_id: r.id });
+    if ('email' in x) { setInvio({ occupato: false, errore: null, rete: false }); toast(`Invito inviato di nuovo a ${x.email}`); return; }
+    setInvio({ occupato: false, errore: x.errore, rete: x.errore === null });
   }
   return (
     <li style={{ padding: '14px 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
@@ -223,10 +237,17 @@ function Referente({ r, onCambiato }: { r: DettaglioCliente['referenti'][number]
       {r.stato === 'attivo' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--ok-testo)' }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#2E9447' }} />Attivo: sì</span>}
       {r.stato === 'non_attivo' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--tenue)' }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', border: '1.5px solid #9A9DA3' }} />Attivo: no</span>}
       {r.stato === 'in_attesa' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#7F4D00' }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#D98A00' }} />Invito in attesa</span>}
+      {r.stato === 'in_attesa' && (
+        <button type="button" className="link" style={{ fontSize: 13, minHeight: 44 }} disabled={invio.occupato} onClick={() => void reinvia()}>
+          {invio.occupato ? 'Invio…' : 'Invia di nuovo l’invito'}
+        </button>
+      )}
       <button type="button" className="link tenue" style={{ fontSize: 13, minHeight: 44 }} disabled={az.occupato} onClick={() => void cambia(r.stato === 'non_attivo')}>
         {r.stato === 'non_attivo' ? 'Riattiva' : 'Disattiva'}
       </button>
       {az.errore && <span style={{ flexBasis: '100%' }}><AvvisoRegola testo={az.errore} /></span>}
+      {invio.errore && <span style={{ flexBasis: '100%' }}><AvvisoRegola testo={invio.errore} /></span>}
+      {invio.rete && <span style={{ flexBasis: '100%' }}><ErroreRete /></span>}
     </li>
   );
 }
@@ -275,17 +296,10 @@ function InvitaReferente({ clienteId, onChiudi, onFatto }: { clienteId: string; 
   async function invia(e: FormEvent) {
     e.preventDefault();
     setOccupato(true); setErrore(null); setRete(false);
-    const { data, error } = await supabase.functions.invoke('invita-referente', {
-      body: { cliente_id: clienteId, nome: v.nome, cognome: v.cognome, email: v.email, redirect: window.location.origin + '/nuova-password?modo=invito' },
-    });
+    const x = await chiamaInvito({ cliente_id: clienteId, nome: v.nome, cognome: v.cognome, email: v.email });
     setOccupato(false);
-    if (error) {
-      let msg: string | null = null;
-      try { msg = (await (error as { context?: Response }).context?.json())?.errore ?? null; } catch { /* niente */ }
-      if (msg) setErrore(msg); else setRete(true);
-      return;
-    }
-    toast(`Invito inviato a ${(data as { email: string }).email}`);
+    if (!('email' in x)) { if (x.errore) setErrore(x.errore); else setRete(true); return; }
+    toast(`Invito inviato a ${x.email}`);
     onFatto();
   }
   return (

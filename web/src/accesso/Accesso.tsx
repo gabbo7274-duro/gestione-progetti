@@ -1,6 +1,6 @@
 // Accesso: login, recupero password, link di accesso via email, email inviata, nuova password, link scaduto.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { rpc } from '../lib/api';
 import { AvvisoSolaLettura, Logo } from '../componenti/Base';
@@ -36,7 +36,10 @@ type Schermata = 'login' | 'recupero' | 'magic' | 'inviato' | 'scaduto';
 
 export function Accesso() {
   const { disattivato } = useSessione();
-  const [schermata, setSchermata] = useState<Schermata>(() => (/error_code=otp_expired|error=access_denied/.test(window.location.hash) ? 'scaduto' : 'login'));
+  const loc = useLocation();
+  // da "Chiedi un nuovo link" su un link scaduto (anche dell'invito) si apre subito il modulo per riceverne uno nuovo
+  const [schermata, setSchermata] = useState<Schermata>(() => (/error_code=otp_expired|error=access_denied/.test(window.location.hash) ? 'scaduto'
+    : (loc.state as { recupero?: boolean } | null)?.recupero ? 'recupero' : 'login'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
@@ -174,7 +177,7 @@ export function NuovaPassword() {
   useEffect(() => { const t = window.setTimeout(() => setAttesa(false), 2500); return () => window.clearTimeout(t); }, []);
 
   if (/error_code=|error=access_denied/.test(window.location.hash) || (pronto && !attesa && !sessione)) {
-    return <LinkScaduto onNuovo={() => naviga('/accesso')} onLogin={() => naviga('/accesso')} />;
+    return <LinkScaduto onNuovo={() => naviga('/accesso', { state: { recupero: true } })} onLogin={() => naviga('/accesso')} />;
   }
   if (!sessione || !profilo) return <Riquadro titolo="Un momento…"><p role="status" style={{ margin: 0, color: 'var(--tenue)' }}>Sto controllando il link…</p></Riquadro>;
 

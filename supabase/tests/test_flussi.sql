@@ -157,5 +157,18 @@ insert into t values ('nov', pubblica_novita(null, :'p1', 'Versione 1.5', 'Arriv
 select pg_temp.ok((select v ->> 'messaggio' from t where k = 'nov') like 'Novità pubblicata: il cliente ora la vede · 1 richiesta segnata come Fatta%', 'pubblicando la novità la richiesta inclusa diventa Fatta');
 select pg_temp.ok((select stato from richieste where id = '00000000-0000-4000-e000-000000000003') = 'fatta', 'stato della richiesta inclusa');
 
+-- ── Nuovo invito a chi non ha ancora scelto la password ─────
+reset role;
+update profili set invito_in_attesa = true where id = :'andrea';
+select pg_temp.come(:'admin');
+select pg_temp.errore($$select controlla_invito('00000000-0000-4000-c000-000000000002', 'Andrea', 'Dal Molin', 'andrea@carpenteriadalmolin.it')$$, 'già associata a un referente');
+select pg_temp.ok(controlla_reinvito(:'andrea') ->> 'email' = 'andrea@carpenteriadalmolin.it', 'il nuovo invito va a chi è ancora in attesa');
+select pg_temp.errore($$select controlla_reinvito('00000000-0000-4000-a000-0000000000a1')$$, 'ha già scelto la password');
+select pg_temp.errore($$select controlla_reinvito('00000000-0000-4000-a000-000000000001')$$, 'Referente non trovato');
+select pg_temp.come(:'marta');
+select pg_temp.errore($$select controlla_reinvito('00000000-0000-4000-a000-0000000000a4')$$, 'riservata all’amministratore');
+reset role;
+update profili set invito_in_attesa = false where id = :'andrea';
+
 reset role;
 select 'Test completati' as esito;

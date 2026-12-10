@@ -26,7 +26,8 @@ minimum_password_length = 10
 # Non aggiungere "enable_signup = false" qui: in questa sezione spegne l'accesso con email e password per tutti.
 double_confirm_changes = true
 enable_confirmations = false
-otp_expiry = 3600
+# durata dei link via email (invito, recupero, accesso): 24 ore, come dicono l'email di invito e il portale
+otp_expiry = 86400
 
 [auth.email.template.invite]
 subject = "Ti hanno invitato su Gestione progetti"

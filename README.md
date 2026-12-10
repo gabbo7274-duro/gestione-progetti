@@ -18,6 +18,7 @@ Le regole del portale stanno nel database, in `supabase/migrations/`. Il browser
 | `…04_azioni.sql` | Le azioni: richieste, messaggi, preventivi (bozza, invio con numerazione, risposta del cliente), pagamenti e ricevute, novità, scadenze, link, note, dati fiscali |
 | `…05_letture.sql` | Una funzione per ogni schermata (`da_gestire`, `dettaglio_richiesta`, `dettaglio_progetto`, …) con stati e permessi già calcolati, documenti PDF |
 | `…06_permessi.sql` | Chi può chiamare quali funzioni, bucket privato degli allegati, avvisi automatici delle scadenze (pg_cron) |
+| `…07_prestatore_where.sql`, `…08_reinvia_invito.sql` | Correzioni successive: `WHERE` in `salva_prestatore`, nuovo invito ai referenti ancora in attesa |
 
 I test dei flussi principali sono in `supabase/tests/`. Girano su un Postgres qualsiasi, senza Supabase:
 
@@ -70,7 +71,7 @@ Il progetto online è `gabri-gestionale` (ref `jgxfqcxkmbdclpyzgrop`). La CLI si
    npx supabase secrets set RESEND_API_KEY=... EMAIL_MITTENTE="Gestione progetti <notifiche@tuodominio.it>" URL_PORTALE=https://indirizzo-del-portale
    ```
 
-   - `invita-referente`: il pulsante “Invita referente” crea l’utente e manda l’invito.
+   - `invita-referente`: il pulsante “Invita referente” crea l’utente e manda l’invito. “Invia di nuovo l’invito”, accanto a chi è ancora in attesa, manda un link nuovo (per esempio se il primo è scaduto).
    - `invia-email`: spedisce la coda delle notifiche. Le email di chi ha scelto il riepilogo partono insieme dalle 18:00.
    - Le chiavi del progetto le leggono da `SUPABASE_SECRET_KEYS` / `SUPABASE_PUBLISHABLE_KEYS` (nuove) e, in mancanza, da quelle legacy (`supabase/functions/_shared/chiavi.ts`).
    - `EMAIL_RISPOSTA`, facoltativo, è l’indirizzo a cui arrivano le risposte alle notifiche.
